@@ -63,6 +63,10 @@ data/maps/*.txt
 data/streams/*
 !data/.gitkeep
 
+# Fetched/exported ONNX models (see scripts/fetch_depth_model.py) -- too
+# large for git, regenerate locally instead.
+data/models/
+
 # Logs
 *.log
 logs/

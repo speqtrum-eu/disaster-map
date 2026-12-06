@@ -1,0 +1,17 @@
+# Optional override for AMD ROCm compute (needed once Gaussian-splat
+# training lands — gsplat ships an official ROCm/HIP build, see
+# docs/architecture.md). Point reconstruction/inference does not need this;
+# the default docker-compose.yml's /dev/dri passthrough already covers
+# VA-API decode and CPU-side reconstruction on AMD.
+#
+# Usage: docker compose -f docker-compose.yml -f docker-compose.rocm.yml up
+
+services:
+  backend:
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/kfd:/dev/kfd
+    group_add:
+      - video
+    security_opt:
+      - seccomp:unconfined

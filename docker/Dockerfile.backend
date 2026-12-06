@@ -1,0 +1,29 @@
+# Deliberately NOT an nvidia/cuda base image — see docs/architecture.md
+# ("Vendor-agnostic compute strategy"). VA-API userspace drivers for both
+# Intel (intel-media-va-driver) and AMD (mesa-va-drivers) are installed so
+# the same image does hardware decode on either vendor via /dev/dri.
+FROM python:3.11-slim-bookworm
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    libva2 \
+    vainfo \
+    mesa-va-drivers \
+    intel-media-va-driver \
+    libgl1 \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY src/ src/
+COPY config/ config/
+COPY scripts/ scripts/
+COPY benchmarks/ benchmarks/
+
+EXPOSE 8000
+
+CMD ["uvicorn", "src.streaming.api:app", "--host", "0.0.0.0", "--port", "8000"]

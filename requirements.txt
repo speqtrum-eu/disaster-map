@@ -1,0 +1,66 @@
+# Backend / core pipeline
+fastapi==0.143.1  # floor set by nicegui==4.0.0's own fastapi>=0.143.1 requirement
+uvicorn[standard]==0.37.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+websockets==14.1
+slowapi==0.1.10  # per-route rate limiting for POST /streams (src/streaming/api.py)
+# Pinned transitively for mypy, not slowapi/limits itself: deprecated==3.0.1 (the
+# version slowapi's own dependency "limits" otherwise pulls in) ships a
+# `deprecated/sphinx.py` that uses PEP 695 `type` alias syntax, which mypy
+# rejects under this repo's `python_version = "3.11"` setting (pyproject.toml)
+# even though the installed interpreter is 3.12 -- mypy parses third-party
+# sources against the configured target version, not the running one. 1.2.14
+# is the last pre-3.0 release and predates that syntax.
+deprecated==1.2.14
+
+# Browser viewer -- pure Python (NiceGUI), no Node/npm toolchain. Runs
+# in-process with FastAPI via ui.run_with(), see src/streaming/viewer.py.
+nicegui==4.0.0
+
+# Vision / reconstruction (CPU paths need no GPU; see src/utils/compute.py)
+numpy==2.1.3
+opencv-python==4.10.0.84
+open3d==0.20.0
+
+# Vendor-agnostic inference (OpenVINO/ROCm/CUDA EPs, CPU fallback)
+onnxruntime==1.30.0
+
+# Pose-graph fusion (src/core/fusion.py) -- CPU-only, vendor-agnostic.
+# Pinned to the 4.3a0 pre-release, not the final 4.3.0: 4.3.0 and 4.2.x each
+# hard-pin a numpy/pytest range that conflicts with the pins already above;
+# 4.3a0 is the only published wheel compatible with both. Same C++/pybind
+# core as 4.3.0 otherwise (verified against the GPSFactor/BetweenFactorPose3/
+# LevenbergMarquardtOptimizer API this module uses).
+gtsam==4.3a0
+
+# Storage
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+boto3==1.35.74  # S3-compatible client, also talks to MinIO
+alembic==1.20.1
+# GeoAlchemy2 gives SQLAlchemy a PostGIS Geometry column type -- there's no
+# way to get a real `geometry(MULTIPOINTZ)` column (docs/architecture.md's
+# "Data formats" table) through SQLAlchemy core/ORM without it.
+geoalchemy2==0.21.0
+
+# Dev / test (also installed explicitly in CI, kept here for local parity)
+pytest==8.3.4
+pytest-cov==6.0.0
+pytest-timeout==2.3.1
+pytest-asyncio==0.24.0
+httpx==0.28.1  # required by fastapi.testclient.TestClient
+black==24.10.0
+isort==5.13.2
+flake8==7.1.1
+mypy==1.13.0
+ruff==0.8.4
+bandit==1.9.4
+safety==3.2.11
+testcontainers==4.15.0  # spins up real postgis/postgis + minio images for storage-layer tests
+playwright==1.65.3  # drives the /viewer e2e smoke test (tests/e2e/test_viewer_smoke.py)
+
+# Observability: /metrics (src/streaming/api.py) + business counters/
+# histograms at their call sites (src/data_pipeline/ingest.py, core/fusion.py,
+# data_pipeline/reconstruct.py).
+prometheus-client==0.26.0

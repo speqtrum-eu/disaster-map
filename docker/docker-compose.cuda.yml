@@ -1,0 +1,16 @@
+# Optional override for contributors who happen to run NVIDIA hardware.
+# Not the default path for this project (see docs/architecture.md) — the
+# default docker-compose.yml targets vendor-agnostic /dev/dri passthrough.
+# Requires nvidia-container-toolkit on the host.
+#
+# Usage: docker compose -f docker-compose.yml -f docker-compose.cuda.yml up
+
+services:
+  backend:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

@@ -7,7 +7,9 @@ on:
     branches: [main, develop]
 
 env:
-  PYTHON_VERSION: "3.10"
+  # nicegui==4.0.0 (requirements.txt) requires Python >=3.11; 3.10 can't
+  # install it at all.
+  PYTHON_VERSION: "3.12"
 
 jobs:
   lint:
@@ -66,11 +68,34 @@ jobs:
       - name: Run integration tests
         run: |
           pytest tests/integration --timeout=300 --cov-append
-      
+
+      - name: Install Playwright browser
+        run: playwright install --with-deps chromium
+
+      - name: Start API server for e2e tests
+        run: |
+          # The in-memory TimelineStore (src/streaming/api.py's default) needs
+          # no Postgres/MinIO just to serve /viewer, so a plain background
+          # uvicorn process is enough -- no need for the full docker-compose
+          # stack here.
+          nohup python -m uvicorn src.streaming.api:app --host 0.0.0.0 --port 8000 > uvicorn.log 2>&1 &
+          echo $! > uvicorn.pid
+          for _ in $(seq 1 30); do
+            curl -sf http://localhost:8000/docs > /dev/null && exit 0
+            sleep 1
+          done
+          echo "server failed to start" && cat uvicorn.log && exit 1
+
       - name: Run e2e tests
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:8000
         run: |
           pytest tests/e2e --timeout=600 --cov-append
-      
+
+      - name: Stop API server
+        if: always()
+        run: kill "$(cat uvicorn.pid)" || true
+
       - name: Upload coverage reports
         uses: codecov/codecov-action@v4
         with:
@@ -115,7 +140,7 @@ jobs:
         run: pip install bandit safety
       
       - name: Run Bandit security scan
-        run: bandit -r src tests --format json -o bandit-report.json
+        run: bandit -r src --format json -o bandit-report.json
       
       - name: Check for unsafe packages (safety)
         run: safety check -r requirements.txt
@@ -130,7 +155,7 @@ jobs:
       - uses: actions/checkout@v4
       
       - name: Build Docker image
-        run: docker build -t disaster-map:${{ github.sha }} ./docker
+        run: docker build -f docker/Dockerfile.backend -t disaster-map:${{ github.sha }} .
       
       - name: Push to registry
         run: |

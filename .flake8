@@ -1,0 +1,5 @@
+[flake8]
+max-line-length = 100
+# E203/W503: black formats slices/operators in a way flake8's defaults flag;
+# black's own docs recommend ignoring these rather than fighting the formatter.
+extend-ignore = E203, W503
