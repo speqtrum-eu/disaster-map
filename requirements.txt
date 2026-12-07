@@ -27,12 +27,13 @@ open3d==0.20.0
 onnxruntime==1.30.0
 
 # Pose-graph fusion (src/core/fusion.py) -- CPU-only, vendor-agnostic.
-# Pinned to the 4.3a0 pre-release, not the final 4.3.0: 4.3.0 and 4.2.x each
-# hard-pin a numpy/pytest range that conflicts with the pins already above;
-# 4.3a0 is the only published wheel compatible with both. Same C++/pybind
-# core as 4.3.0 otherwise (verified against the GPSFactor/BetweenFactorPose3/
-# LevenbergMarquardtOptimizer API this module uses).
-gtsam==4.3a0
+# Previously pinned to the 4.3a0 pre-release to dodge 4.3.0/4.2.x's
+# numpy/pytest pins; 4.3a0 has since been removed from the index (no longer
+# resolvable), so this now pins stable 4.3.0 directly and the pytest stack
+# below is bumped to satisfy its pytest>=9.0.1 requirement instead. Same
+# GPSFactor/BetweenFactorPose3/LevenbergMarquardtOptimizer API this module
+# uses either way.
+gtsam==4.3.0
 
 # Storage
 sqlalchemy[asyncio]==2.0.36
@@ -45,10 +46,14 @@ alembic==1.20.1
 geoalchemy2==0.21.0
 
 # Dev / test (also installed explicitly in CI, kept here for local parity)
-pytest==8.3.4
-pytest-cov==6.0.0
-pytest-timeout==2.3.1
-pytest-asyncio==0.24.0
+# Bumped off 8.3.4/6.0.0/2.3.1/0.24.0 to satisfy gtsam==4.3.0's
+# pytest>=9.0.1 requirement above; no test here uses pytest-asyncio's
+# config/fixtures directly (no async tests exist yet), so its own jump to
+# 1.x is inert for this repo.
+pytest==9.2.0
+pytest-cov==7.1.0
+pytest-timeout==2.4.0
+pytest-asyncio==1.5.0
 httpx==0.28.1  # required by fastapi.testclient.TestClient
 black==24.10.0
 isort==5.13.2

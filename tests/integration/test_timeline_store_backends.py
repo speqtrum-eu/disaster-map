@@ -49,6 +49,13 @@ def _points(snapshot: DenseMapSnapshot) -> list[tuple[float, float, float]]:
     )
 
 
+def _flat(points: list[tuple[float, float, float]]) -> list[float]:
+    # pytest>=9's approx() no longer compares nested sequences (a list of
+    # tuples); flattening keeps the comparison exact (same order, since
+    # _points already sorts) while staying inside what approx supports.
+    return [coord for point in points for coord in point]
+
+
 def _assert_shared_sequence(store: TimelineStoreProtocol) -> None:
     """The exact same calls, run against whichever backend is passed in."""
     assert store.at(0.0) is None
@@ -61,24 +68,24 @@ def _assert_shared_sequence(store: TimelineStoreProtocol) -> None:
 
     snap0 = store.at(0.0)
     assert snap0 is not None
-    assert _points(snap0) == pytest.approx([(0.0, 0.0, 0.0)])
+    assert _flat(_points(snap0)) == pytest.approx(_flat([(0.0, 0.0, 0.0)]))
 
     snap2 = store.at(2.0)
     assert snap2 is not None
-    assert _points(snap2) == pytest.approx([(2.0, 2.0, 2.0)])
+    assert _flat(_points(snap2)) == pytest.approx(_flat([(2.0, 2.0, 2.0)]))
 
     snap6 = store.at(6.0)
     assert snap6 is not None
-    assert _points(snap6) == pytest.approx([(2.0, 2.0, 2.0), (6.0, 6.0, 6.0)])
+    assert _flat(_points(snap6)) == pytest.approx(_flat([(2.0, 2.0, 2.0), (6.0, 6.0, 6.0)]))
 
     snap7 = store.at(7.0)
     assert snap7 is not None
-    assert _points(snap7) == pytest.approx([(7.0, 7.0, 7.0)])
+    assert _flat(_points(snap7)) == pytest.approx(_flat([(7.0, 7.0, 7.0)]))
 
     latest = store.latest()
     assert latest is not None
     assert latest.timestamp_s == pytest.approx(snap7.timestamp_s)
-    assert _points(latest) == pytest.approx(_points(snap7))
+    assert _flat(_points(latest)) == pytest.approx(_flat(_points(snap7)))
 
     assert store.at(-1.0) is None
 
